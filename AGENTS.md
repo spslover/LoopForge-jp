@@ -27,6 +27,18 @@ Preserve the platform architecture; keep deployment-specific adapters isolated. 
 | `PreviewsRepo` | run previews |
 | `EngineInstancesRepo` | engine instances |
 | `EvolutionRepo` | 资产进化：evo policies/findings/proposals/replays/signals/samples、asset versions、run asset pins |
+| `ProjectCredentialsRepo` | 项目凭据（项目级环境变量密钥） |
+| `BusinessDomainsRepo` | 业务域及项目归属 |
+| `InsightsRepo` | 外部洞察数据源及其执行记录采集 |
+| `RoomsRepo` | 项目群聊及消息 |
+| `SpacesRepo` | 叠加在群聊上的会话空间：关联需求、成员、版本化产物、线程 |
+| `KnowledgeRepo` | 按用户隔离的知识库连接器与设置 |
+| `PlatformSettingsRepo` | 平台管理员维护的全局设置 |
+| `SSHHostTrustRepo` | 平台级 Git SSH 主机公钥 |
+| `HTTPSHostTrustRepo` | 平台授权的 Git HTTPS 端点 |
+| `GitHTTPHostTrustRepo` | 管理员批准的明文 HTTP Git 端点 |
+| `NotificationsRepo` | Bot 推送目标与通知投递 |
+| `BotInteractionsRepo` | Bot 长连接租约与交互队列 |
 
 规则：
 
@@ -44,6 +56,9 @@ Preserve the platform architecture; keep deployment-specific adapters isolated. 
 3. 领域 Repo 的共享依赖只有 gorm 句柄（`deps`），不要往 `deps` 加别的。
 4. 写一个文件挂多个领域 receiver 是坏味道；同一领域的方法可分布在多个文件
    （如 `runs.go`/`run_evals.go` 都属 `RunsRepo`），但文件不得为其他领域定义方法。
+5. 只有 `Store` 匿名嵌入领域 Repo；领域 Repo 之间一律用具名指针字段。
+6. 以上规则与本表由 `internal/archtest` 在 `go test` 中检查：新增领域 Repo
+   时同步更新本表，新增 `Server` 方法需同时更新其中的服务级端点白名单。
 
 ## 迁移与 seed（migrations/）
 
