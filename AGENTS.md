@@ -52,9 +52,19 @@ Preserve the platform architecture; keep deployment-specific adapters isolated. 
    （改数据、删行、删列）和 seed 数据一律写成 `migrations/` 下的 SQL
    脚本。官方 Compose 安装与升级按部署文档执行指定的 SQL。迁移 041 由
    `./start.sh pull` 在确认目标镜像兼容且数据库仍有旧资产表后、启动新版前执行。
-   其余需要运维处理的迁移按发布说明手动执行。
+   其余需要运维处理的迁移按发布说明手动执行。数据库执行过哪些迁移记录在
+   `loopforge_schema_migrations` 账本里，由运维显式运行的
+   `loopforge-migrate`（`cmd/loopforge-migrate`，不在启动路径）维护。
 2. 每个分支自带自己的迁移脚本，不做任何自动化生成（没有 seedgen 之类的
-   工具）。脚本命名 `NNN_描述.sql`，按序号递增。
+   工具）。脚本命名 `NNN_描述.sql`，按序号递增。053 及之前的重复序号已冻结；
+   新脚本的序号必须唯一且大于现有最大序号，并按顺序登记到
+   `migrations/manifest.json`，写明 mode：
+   - `startup`：只加表/列/索引，且 gorm 增量 DDL 已能创建（只记账，不执行）；
+   - `auto`：可无人值守、可重复执行（`up` 自动执行）；
+   - `manual`：需要停机窗口或人工核对输出（`up` 在此停下，运维执行后 `mark`）；
+   - `retired`：不得再用于当前 schema。
+   `manual` 和 `retired` 必须写 note。`go test ./internal/migrate` 校验清单；
+   CI 在真实 MySQL 上验证 `startup` 不改 schema、`auto` 可重复执行。
 3. 禁止新增 `ensureXxx`/`migrateXxx`/`seedXxx` 之类的启动自愈逻辑写入
    生产路径。测试专用的默认数据只存在于 `internal/repo/opentest.go`
    （`OpenTest`，仅测试调用，生产代码不得引用）。

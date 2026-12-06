@@ -354,6 +354,43 @@ For an external MySQL deployment, review that migration and check column existen
 | Required manual upgrade migrations | `009_bot_interactions_utf8mb4.sql`, `036_git_http_credentials.sql` | Follow each migration's timing and prerequisites. [Migrating existing GitHub credentials](#migrating-existing-github-credentials) |
 | Optional backfills and rewrites of existing rows | `016_public_optional_repositories.sql`, `021_assistant_session_sources.sql` | Run them if the installation needs the converted rows |
 
+### Tracking migrations with loopforge-migrate
+
+`migrations/manifest.json` lists every script in order and says how it may be taken:
+
+| Mode | Meaning | What `loopforge-migrate up` does |
+| --- | --- | --- |
+| `startup` | Additive DDL that platform startup already creates | Records it without running it |
+| `auto` | Repeatable SQL that is safe to run unattended | Runs it, then records it |
+| `manual` | Needs a maintenance window or a person reading its output | Stops and names the script |
+| `retired` | Must not be applied to a current schema | Skips it |
+
+`loopforge-migrate` keeps the `loopforge_schema_migrations` table that says which migrations a database has taken. It is an operator command and never runs at platform startup. It reads the DSN from `-mysql-dsn` or `AGENTFLOW_MYSQL_DSN`, so inside the platform container it needs no flags. Images built from this change onward include it. With an older image, run it from a checkout against the Compose MySQL port (`go run ./cmd/loopforge-migrate -mysql-dsn "loopforge:$LOOPFORGE_DB_PASSWORD@tcp(127.0.0.1:33315)/loopforge" status`).
+
+An existing database has no ledger yet. Once the platform runs the current release and you have done the manual steps its upgrade notes list, record every shipped migration as already in effect:
+
+```bash
+docker compose --profile platform exec platform loopforge-migrate baseline
+```
+
+After each later upgrade, see what the new release ships and take it:
+
+```bash
+docker compose --profile platform exec platform loopforge-migrate status
+```
+
+```bash
+docker compose --profile platform exec platform loopforge-migrate up
+```
+
+`up` exits with status 3 when it reaches a `manual` migration. Run that script as its header describes, record it, and run `up` again:
+
+```bash
+docker compose --profile platform exec platform loopforge-migrate mark 045_evolution_asset_queue
+```
+
+`status -check` exits with status 3 while the ledger is missing or anything is pending, for use in deployment pipelines. `up -dry-run` prints what `up` would do. A script edited after it was recorded shows as `script changed since recorded`.
+
 Compose runs `migrations/042_run_artifacts_content_mediumtext.sql` before the
 platform starts, including during `./start.sh pull`. The native development
 script runs the same migration against its Compose database. It widens an existing
