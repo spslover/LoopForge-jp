@@ -826,7 +826,7 @@ func TestNewProjectDefaultsToGenericBackendDeliverySOP(t *testing.T) {
 	if created.WorkflowID != repo.GenericBackendDeliveryWorkflowID {
 		t.Fatalf("new project should default to the LoopForge LOOP, got %q", created.WorkflowID)
 	}
-	assertProjectHasDefaultTrackerMCPs(t, s, "fresh")
+	assertProjectHasNoImplicitMCPs(t, s, "fresh")
 	// 显式指定或修改 LOOP 不被覆盖。
 	updated := requestJSON[domain.Project](t, h, http.MethodPut, "/api/projects", domain.Project{ID: "fresh", Name: "Fresh 2", WorkflowID: "custom-sop"}, http.StatusOK)
 	if updated.WorkflowID != "custom-sop" {

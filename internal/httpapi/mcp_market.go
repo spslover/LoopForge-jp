@@ -144,10 +144,6 @@ func mcpInDestination(server domain.MCPServerDefinition, scope, owner string) bo
 	return false
 }
 
-// defaultProjectMarketMCPAliases are installed on every project so new users
-// can create Gongfeng MRs and sync TAPD without opening the MCP market.
-var defaultProjectMarketMCPAliases = []string{}
-
 var errMCPMarketItemMissing = errors.New("MCP 市场条目不存在")
 
 // installMarketMCP adds one market catalog item to a project. If the
@@ -189,27 +185,6 @@ func installMarketMCP(st *repo.Store, marketID, projectID string) (domain.MCPSer
 		return domain.MCPServerDefinition{}, false, err
 	}
 	return saved[0], true, nil
-}
-
-func ensureDefaultProjectMCPs(st *repo.Store, projectID string) error {
-	for _, alias := range defaultProjectMarketMCPAliases {
-		if _, _, err := installMarketMCP(st, alias, projectID); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func ensureDefaultMCPsForAllProjects(st *repo.Store) error {
-	if st == nil {
-		return nil
-	}
-	for _, project := range st.Projects() {
-		if err := ensureDefaultProjectMCPs(st, project.ID); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 func marketItem(id string) (mcpMarketItem, bool) {
