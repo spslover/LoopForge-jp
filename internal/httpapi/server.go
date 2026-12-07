@@ -763,8 +763,9 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 	})
 	g.POST("/internal/workspace-checkpoint", func(c *gin.Context) { e.HandleWorkspaceCheckpoint(c.Writer, c.Request) })
 	g.POST(runnerWorkspaceRelayPath, handleRunnerWorkspaceRelay(e, runnerControls))
-	g.POST("/internal/agent-tools/:token/mcp", api.handleAgentToolMCP)
-	g.DELETE("/internal/agent-tools/:token/mcp", api.handleAgentToolMCP)
+	agentTools := &agentToolGateway{deps: api.deps}
+	g.POST("/internal/agent-tools/:token/mcp", agentTools.ServeHTTP)
+	g.DELETE("/internal/agent-tools/:token/mcp", agentTools.ServeHTTP)
 	asst.api = g
 	d.api = g
 	if d.schedule != nil {

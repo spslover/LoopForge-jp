@@ -84,14 +84,14 @@ type CatalogRepo struct {
 	*deps
 	projects      *ProjectsRepo
 	notifications *NotificationsRepo
-	*BotInteractionsRepo
 }
 
-// ProjectsRepo owns projects and their members.
+// BusinessDomainsRepo owns business domains and project attribution.
 type BusinessDomainsRepo struct {
 	*deps
 }
 
+// ProjectsRepo owns projects and their members.
 type ProjectsRepo struct {
 	*deps
 }
@@ -130,7 +130,6 @@ type AssistantRepo struct {
 	*deps
 	users         *UsersRepo
 	notifications *NotificationsRepo
-	*BotInteractionsRepo
 }
 
 // RunsRepo owns runs, their children (nodes/events/telemetry/logs/artifacts),
@@ -142,7 +141,6 @@ type RunsRepo struct {
 	catalog       *CatalogRepo
 	runners       *RunnersRepo
 	notifications *NotificationsRepo
-	*BotInteractionsRepo
 }
 
 // RunnersRepo owns the CLI runner registry, runner tasks and runner events.

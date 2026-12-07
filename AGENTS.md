@@ -27,6 +27,18 @@ Preserve the platform architecture; keep deployment-specific adapters isolated. 
 | `PreviewsRepo` | run previews |
 | `EngineInstancesRepo` | engine instances |
 | `EvolutionRepo` | 资产进化：evo policies/findings/proposals/replays/signals/samples、asset versions、run asset pins |
+| `ProjectCredentialsRepo` | 项目凭据（项目级环境变量密钥） |
+| `BusinessDomainsRepo` | 业务域及项目归属 |
+| `InsightsRepo` | 外部洞察数据源及其执行记录采集 |
+| `RoomsRepo` | 项目群聊及消息 |
+| `SpacesRepo` | 叠加在群聊上的会话空间：关联需求、成员、版本化产物、线程 |
+| `KnowledgeRepo` | 按用户隔离的知识库连接器与设置 |
+| `PlatformSettingsRepo` | 平台管理员维护的全局设置 |
+| `SSHHostTrustRepo` | 平台级 Git SSH 主机公钥 |
+| `HTTPSHostTrustRepo` | 平台授权的 Git HTTPS 端点 |
+| `GitHTTPHostTrustRepo` | 管理员批准的明文 HTTP Git 端点 |
+| `NotificationsRepo` | Bot 推送目标与通知投递 |
+| `BotInteractionsRepo` | Bot 长连接租约与交互队列 |
 
 规则：
 
@@ -44,6 +56,9 @@ Preserve the platform architecture; keep deployment-specific adapters isolated. 
 3. 领域 Repo 的共享依赖只有 gorm 句柄（`deps`），不要往 `deps` 加别的。
 4. 写一个文件挂多个领域 receiver 是坏味道；同一领域的方法可分布在多个文件
    （如 `runs.go`/`run_evals.go` 都属 `RunsRepo`），但文件不得为其他领域定义方法。
+5. 只有 `Store` 匿名嵌入领域 Repo；领域 Repo 之间一律用具名指针字段。
+6. 以上规则与本表由 `internal/archtest` 在 `go test` 中检查：新增领域 Repo
+   时同步更新本表，新增 `Server` 方法需同时更新其中的服务级端点白名单。
 
 ## 迁移与 seed（migrations/）
 
@@ -52,9 +67,19 @@ Preserve the platform architecture; keep deployment-specific adapters isolated. 
    （改数据、删行、删列）和 seed 数据一律写成 `migrations/` 下的 SQL
    脚本。官方 Compose 安装与升级按部署文档执行指定的 SQL。迁移 041 由
    `./start.sh pull` 在确认目标镜像兼容且数据库仍有旧资产表后、启动新版前执行。
-   其余需要运维处理的迁移按发布说明手动执行。
+   其余需要运维处理的迁移按发布说明手动执行。数据库执行过哪些迁移记录在
+   `loopforge_schema_migrations` 账本里，由运维显式运行的
+   `loopforge-migrate`（`cmd/loopforge-migrate`，不在启动路径）维护。
 2. 每个分支自带自己的迁移脚本，不做任何自动化生成（没有 seedgen 之类的
-   工具）。脚本命名 `NNN_描述.sql`，按序号递增。
+   工具）。脚本命名 `NNN_描述.sql`，按序号递增。053 及之前的重复序号已冻结；
+   新脚本的序号必须唯一且大于现有最大序号，并按顺序登记到
+   `migrations/manifest.json`，写明 mode：
+   - `startup`：只加表/列/索引，且 gorm 增量 DDL 已能创建（只记账，不执行）；
+   - `auto`：可无人值守、可重复执行（`up` 自动执行）；
+   - `manual`：需要停机窗口或人工核对输出（`up` 在此停下，运维执行后 `mark`）；
+   - `retired`：不得再用于当前 schema。
+   `manual` 和 `retired` 必须写 note。`go test ./internal/migrate` 校验清单；
+   CI 在真实 MySQL 上验证 `startup` 不改 schema、`auto` 可重复执行。
 3. 禁止新增 `ensureXxx`/`migrateXxx`/`seedXxx` 之类的启动自愈逻辑写入
    生产路径。测试专用的默认数据只存在于 `internal/repo/opentest.go`
    （`OpenTest`，仅测试调用，生产代码不得引用）。

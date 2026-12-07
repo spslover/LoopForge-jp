@@ -9,8 +9,22 @@ jobs:
   core:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # An empty database for internal/migrate: it checks the manifest modes
+    # against the schema platform startup creates and runs the ledger commands.
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: loopforge_migrate
+        ports:
+          - 127.0.0.1:33306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -proot --silent"
+          --health-interval 2s --health-timeout 3s --health-retries 60
     env:
       REAL_BROWSER_TESTS: '^(TestMainBotBrowserStartsAndDrivesRunBrowser|TestBrowserStreamPushesFramesAndRunsCommands|TestRunnerStartsPanelBrowserInRunSandbox|TestBrowserAgentOperationsDriveRealChromium|TestBrowserScrollEndsOnASharpFrame)$'
+      AGENTFLOW_MIGRATE_TEST_DSN: root:root@tcp(127.0.0.1:33306)/loopforge_migrate
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-go@v6

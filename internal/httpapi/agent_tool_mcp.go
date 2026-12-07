@@ -57,10 +57,6 @@ type agentToolRPCError struct {
 	Data    any    `json:"data,omitempty"`
 }
 
-func (s *Server) handleAgentToolMCP(c *gin.Context) {
-	(&agentToolGateway{deps: s.deps}).ServeHTTP(c)
-}
-
 func (h *agentToolGateway) ServeHTTP(c *gin.Context) {
 	token := strings.TrimSpace(c.Param("token"))
 	session, ok := agentToolSessions.get(token)
