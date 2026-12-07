@@ -94,10 +94,23 @@ func TestAuthPathPreviewAndLocalLogin(t *testing.T) {
 	}
 
 	t.Setenv("AGENTFLOW_LOCAL_LOGIN_USER", f.user.LoginName)
-	localReq := httptest.NewRequest(http.MethodPost, "http://example.test/api/auth/local", bytes.NewReader([]byte("{}")))
+	// A hostname that resolves to 127.0.0.1 (DNS rebinding) brings its own
+	// matching Origin; local login must still refuse it.
+	rebindReq := httptest.NewRequest(http.MethodPost, "http://example.test/api/auth/local", bytes.NewReader([]byte("{}")))
+	rebindReq.RemoteAddr = "127.0.0.1:1234"
+	rebindReq.Host = "example.test"
+	rebindReq.Header.Set("Origin", "http://example.test")
+	rebindReq.Header.Set("Content-Type", "application/json")
+	rebindRec := httptest.NewRecorder()
+	f.h.ServeHTTP(rebindRec, rebindReq)
+	if rebindRec.Code != http.StatusForbidden {
+		t.Fatalf("local login through a rebinding host = %d, want 403: %s", rebindRec.Code, rebindRec.Body.String())
+	}
+
+	localReq := httptest.NewRequest(http.MethodPost, "http://localhost:8090/api/auth/local", bytes.NewReader([]byte("{}")))
 	localReq.RemoteAddr = "127.0.0.1:1234"
-	localReq.Host = "example.test"
-	localReq.Header.Set("Origin", "http://example.test")
+	localReq.Host = "localhost:8090"
+	localReq.Header.Set("Origin", "http://localhost:8090")
 	localReq.Header.Set("Content-Type", "application/json")
 	localRec := httptest.NewRecorder()
 	f.h.ServeHTTP(localRec, localReq)

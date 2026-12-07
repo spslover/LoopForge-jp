@@ -119,10 +119,10 @@ type UsersRepo struct {
 	keyring   *credcrypt.Keyring
 }
 
-// TokensRepo owns API tokens.
+// TokensRepo owns API tokens. It stores only a SHA-256 hash of each token;
+// the plaintext is shown once, when the token is created.
 type TokensRepo struct {
 	*deps
-	users *UsersRepo
 }
 
 // AssistantRepo owns Studio AI assistant conversations and scheduled prompts.
@@ -213,7 +213,7 @@ func newStore(db *gorm.DB) *Store {
 	s.GitHTTPHostTrustRepo = &GitHTTPHostTrustRepo{deps: d}
 	s.UsersRepo = &UsersRepo{deps: d, gitHTTPHosts: s.GitHTTPHostTrustRepo}
 	s.BotInteractionsRepo = &BotInteractionsRepo{deps: d}
-	s.TokensRepo = &TokensRepo{deps: d, users: s.UsersRepo}
+	s.TokensRepo = &TokensRepo{deps: d}
 	s.AssistantRepo = &AssistantRepo{deps: d, users: s.UsersRepo}
 	s.TasksRepo = &TasksRepo{deps: d}
 	s.NotificationsRepo = &NotificationsRepo{deps: d, users: s.UsersRepo, projects: s.ProjectsRepo, interactions: s.BotInteractionsRepo}

@@ -359,18 +359,16 @@ func PublicUsers(items []User) []User {
 }
 
 // APIToken is a user-owned credential for REST API and MCP access.
-// TokenHash and SealedToken are persisted for verification and owner-only
-// retrieval, and are never serialized in JSON responses.
+// Only TokenHash, the SHA-256 of the token, is persisted; it is never
+// serialized in JSON responses. The plaintext is returned once, on creation.
 type APIToken struct {
-	ID          string     `json:"id"`
-	UserID      int64      `json:"userId"`
-	Name        string     `json:"name"`
-	Prefix      string     `json:"prefix"`
-	TokenHash   string     `json:"-"`
-	SealedToken string     `json:"-"`
-	Retrievable bool       `json:"retrievable,omitempty"`
-	LastUsedAt  *time.Time `json:"lastUsedAt,omitempty"`
-	ExpiresAt   *time.Time `json:"expiresAt,omitempty"`
-	CreatedAt   time.Time  `json:"createdAt"`
-	RevokedAt   *time.Time `json:"revokedAt,omitempty"`
+	ID         string     `json:"id"`
+	UserID     int64      `json:"userId"`
+	Name       string     `json:"name"`
+	Prefix     string     `json:"prefix"`
+	TokenHash  string     `json:"-"`
+	LastUsedAt *time.Time `json:"lastUsedAt,omitempty"`
+	ExpiresAt  *time.Time `json:"expiresAt,omitempty"`
+	CreatedAt  time.Time  `json:"createdAt"`
+	RevokedAt  *time.Time `json:"revokedAt,omitempty"`
 }

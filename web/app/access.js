@@ -121,10 +121,14 @@ async function loadAccessTokens(){
   }
   if(accessViewActive())renderAccessTokens();
 }
+// The platform stores only a hash of each access key and returns the
+// plaintext once, in the create response. Keys created on this visit stay
+// selectable from memory until the user leaves 访问密钥; older keys cannot be
+// read back.
 const accessRevealedSecrets=new Map();
 function resetAccessViewDraft(){accessRevealedSecrets.clear()}
 function isAccessTokenSelectable(t){
-  return !!(t && (t.retrievable || (state.revealedToken && t.id === state.revealedTokenId) || accessRevealedSecrets.has(t.id)));
+  return !!(t && ((state.revealedToken && t.id === state.revealedTokenId) || accessRevealedSecrets.has(t.id)));
 }
 async function resolveAccessTokenSecret(id){
   if(!id)return '';
@@ -133,14 +137,7 @@ async function resolveAccessTokenSecret(id){
     return state.revealedToken;
   }
   if(accessRevealedSecrets.has(id))return accessRevealedSecrets.get(id);
-  const ownerId = state.currentUser?.id;
-  const res = await api(`/api/auth/tokens/${encodeURIComponent(id)}/reveal`, {method:'POST', silent:true});
-  const plain = String(res?.token || '').trim();
-  if(!plain)throw new Error(window.lfT('未能获取访问密钥明文','Could not retrieve the access key'));
-  if(accessViewActive() && state.currentUser?.id === ownerId){
-    accessRevealedSecrets.set(id, plain);
-  }
-  return plain;
+  throw new Error(window.lfT('访问密钥只在创建时显示一次，请新建密钥','An access key is shown only once, when it is created. Create a new key.'));
 }
 async function copyMcpPromptForToken(base, tokenId, button){
   const direct = (tokenId && (accessRevealedSecrets.get(tokenId) || (tokenId === state.revealedTokenId ? state.revealedToken : '')))
@@ -193,7 +190,7 @@ function accessTokenSetupHTML({base,token,activeTokens,selectableTokens,selected
     : selectableTokens.length > 0
       ? `<p class="token-setup-note">在右侧直接选择已有访问密钥即可复制完整接入提示词，无需手动填写或修改占位符。</p>`
       : activeTokens.length > 0
-        ? `<p class="token-setup-note">当前仅有旧版密钥（创建时未保存可取回密文）。请在下方创建新密钥以支持直接选用，或先复制含 API_TOKEN 占位符的模板。</p>`
+        ? `<p class="token-setup-note">访问密钥只在创建时显示一次，平台不保存明文。请在下方创建新密钥后直接选用，或复制含 API_TOKEN 占位符的模板并填入你保存的密钥。</p>`
         : `<p class="token-setup-note">当前还没有可用密钥。在下方创建访问密钥后即可直接选择并复制完整提示词，也可先复制含 API_TOKEN 占位符的模板。</p>`;
   const keySelector = activeTokens.length > 0
     ? `<label class="token-select-field">
@@ -205,7 +202,7 @@ function accessTokenSetupHTML({base,token,activeTokens,selectableTokens,selected
             const isSelected = canPick && t.id === selectedId;
             const meta = canPick
               ? `${t.prefix}••••`
-              : window.lfT(`${t.prefix}•••• · 旧密钥请新建`, `${t.prefix}•••• · legacy`);
+              : window.lfT(`${t.prefix}•••• · 仅创建时可见`, `${t.prefix}•••• · shown only at creation`);
             return `<option value="${escapeHTML(t.id)}" data-i18n-skip data-option-icon="key" data-meta="${escapeHTML(meta)}"${isSelected ? ' selected' : ''}${canPick ? '' : ' disabled'}>${escapeHTML(t.name)} (${escapeHTML(t.prefix)}••••)</option>`;
           }).join('')}
         </select>

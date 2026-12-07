@@ -130,8 +130,7 @@ func botProjectMember(project domain.Project, user domain.User, admin bool) bool
 	return false
 }
 func botBindingSameOrigin(c *gin.Context) bool {
-	origin, err := url.Parse(c.GetHeader("Origin"))
-	return err == nil && (origin.Scheme == "http" || origin.Scheme == "https") && origin.Host == c.Request.Host
+	return trustedBrowserOrigin(c.Request)
 }
 func (h *botIdentityHandlers) list(c *gin.Context) {
 	user, ok := h.currentUser(c)

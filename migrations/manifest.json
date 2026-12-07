@@ -65,8 +65,9 @@
     {"id": "048_knowledge_usage_counts", "mode": "startup"},
     {"id": "049_knowledge_usage_events", "mode": "startup"},
     {"id": "050_user_disabled", "mode": "startup"},
-    {"id": "051_api_tokens_sealed_token", "mode": "startup"},
+    {"id": "051_api_tokens_sealed_token", "mode": "retired", "note": "Superseded by 054: API tokens are stored as hashes only, and 051 would re-add the sealed_token column that 054 drops."},
     {"id": "052_preview_site_backends", "mode": "startup"},
-    {"id": "053_runner_display_name", "mode": "startup"}
+    {"id": "053_runner_display_name", "mode": "startup"},
+    {"id": "054_api_tokens_hash_only", "mode": "auto"}
   ]
 }

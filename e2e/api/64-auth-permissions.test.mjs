@@ -49,17 +49,17 @@ test('personal API tokens: create, use, list without secret, revoke', async t =>
     assert.equal(probe.createdBy, me.loginName);
     // ...but cannot manage tokens itself.
     await api('GET', '/api/auth/tokens', undefined, { token, expect: 401 });
-    await api('POST', `/api/auth/tokens/${metadata.id}/reveal`, undefined, { token, expect: 401 });
     await api('DELETE', `/api/auth/tokens/${metadata.id}`, undefined, { token, expect: 401 });
 
     const listed = await api('GET', '/api/auth/tokens', undefined, s({ raw: true }));
     const listedItem = list(listed.data).find(x => x.id === metadata.id);
     assert.ok(listedItem, 'new token missing from the list');
-    assert.equal(listedItem.retrievable, true);
+    assert.equal('retrievable' in listedItem, false);
     assert.ok(!listed.text.includes(token), 'the token secret must never be listed');
 
-    const revealed = await api('POST', `/api/auth/tokens/${metadata.id}/reveal`, undefined, s({ expect: 200 }));
-    assert.equal(revealed.token, token);
+    // Only a hash is stored: the plaintext cannot be read back.
+    const reveal = await api('POST', `/api/auth/tokens/${metadata.id}/reveal`, undefined, s({ expect: 404, raw: true }));
+    assert.ok(!reveal.text.includes(token), 'the token secret must not be returned after creation');
 
     await api('DELETE', `/api/auth/tokens/${metadata.id}`, undefined, s({ expect: 200 }));
     revoked = true;

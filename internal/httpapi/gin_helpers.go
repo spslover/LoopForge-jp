@@ -6,7 +6,6 @@ import (
 	"errors"
 	"io"
 	"net/http"
-	"net/url"
 	"strings"
 
 	"agentflow/internal/apperr"
@@ -104,8 +103,7 @@ func cors() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		origin := c.GetHeader("Origin")
 		if origin != "" {
-			u, err := url.Parse(origin)
-			if err != nil || !strings.EqualFold(u.Host, c.Request.Host) {
+			if !originAllowed(c.Request, origin) {
 				c.JSON(http.StatusForbidden, map[string]string{"error": "cross-origin request denied"})
 				c.Abort()
 				return

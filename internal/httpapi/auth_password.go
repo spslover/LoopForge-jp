@@ -2,7 +2,6 @@ package httpapi
 
 import (
 	"net/http"
-	"net/url"
 	"sync"
 	"time"
 
@@ -80,8 +79,7 @@ func (d *deps) allowPasswordAttempt(ip string) bool {
 
 func (h *authHandlers) authPassword(c *gin.Context) {
 	// Require a same-origin browser request; proxy headers cannot grant identity.
-	origin, err := url.Parse(c.GetHeader("Origin"))
-	if err != nil || origin.Host != c.Request.Host || (origin.Scheme != "http" && origin.Scheme != "https") {
+	if !trustedBrowserOrigin(c.Request) {
 		c.JSON(http.StatusForbidden, gin.H{"error": "invalid request origin"})
 		return
 	}
