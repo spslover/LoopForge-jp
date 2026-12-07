@@ -84,8 +84,10 @@ func (h *authHandlers) authLocal(c *gin.Context) {
 		c.JSON(http.StatusOK, map[string]bool{"enabled": enabled})
 		return
 	}
+	// The loopback Host check keeps a rebinding hostname that resolves to
+	// 127.0.0.1 from passing the origin check with its own matching Origin.
 	origin, err := url.Parse(c.GetHeader("Origin"))
-	if !enabled || err != nil || origin.Host != c.Request.Host || (origin.Scheme != "http" && origin.Scheme != "https") {
+	if !enabled || err != nil || !isLoopbackHost((&url.URL{Host: c.Request.Host}).Hostname()) || !isLoopbackHost(origin.Hostname()) || !trustedBrowserOrigin(c.Request) {
 		c.JSON(http.StatusForbidden, map[string]string{"error": "本地验收登录未启用或请求来源不允许"})
 		return
 	}

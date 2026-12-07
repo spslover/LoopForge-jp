@@ -49,8 +49,7 @@ func (h *githubHandlers) current(c *gin.Context) (int64, bool) {
 		return 0, false
 	}
 	if c.Request.Method != http.MethodGet {
-		origin, err := url.Parse(c.GetHeader("Origin"))
-		if err != nil || origin.Host != c.Request.Host || (origin.Scheme != "http" && origin.Scheme != "https") {
+		if !trustedBrowserOrigin(c.Request) {
 			c.JSON(http.StatusForbidden, gin.H{"error": "请求来源不允许"})
 			return 0, false
 		}

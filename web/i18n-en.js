@@ -237,7 +237,7 @@ Object.assign(window.LF_I18N_EN,{
   "复制接入地址":"Copy endpoint",
   "复制地址":"Copy URL",
   "在右侧直接选择已有访问密钥即可复制完整接入提示词，无需手动填写或修改占位符。":"Pick an existing access key on the right to copy the complete setup prompt directly without filling anything in.",
-  "当前仅有旧版密钥（创建时未保存可取回密文）。请在下方创建新密钥以支持直接选用，或先复制含 API_TOKEN 占位符的模板。":"Only legacy hash-only keys exist here. Create a new key below to select and copy it directly, or copy the prompt template with an API_TOKEN placeholder.",
+  "访问密钥只在创建时显示一次，平台不保存明文。请在下方创建新密钥后直接选用，或复制含 API_TOKEN 占位符的模板并填入你保存的密钥。":"An access key is shown only once, when it is created; LoopForge does not keep it. Create a new key below to select it directly, or copy the template with an API_TOKEN placeholder and fill in the key you saved.",
   "当前还没有可用密钥。在下方创建访问密钥后即可直接选择并复制完整提示词，也可先复制含 API_TOKEN 占位符的模板。":"No active access keys yet. Create one below to select and copy a complete prompt directly, or copy the template with an API_TOKEN placeholder.",
   "选择访问密钥":"Select access key",
   "在 AI CLI 中配置":"Set up in any AI CLI",

@@ -96,9 +96,9 @@ func TestRunnerBindCodeRegistersUnderIssuingUser(t *testing.T) {
 	// The bind code requires an interactive login; use the local acceptance
 	// login with a freshly created user. Local login is loopback-only.
 	t.Setenv("AGENTFLOW_LOCAL_LOGIN_USER", "alice")
-	loginReq := httptest.NewRequest(http.MethodPost, "/api/auth/local", bytes.NewReader([]byte("{}")))
+	loginReq := httptest.NewRequest(http.MethodPost, "http://localhost/api/auth/local", bytes.NewReader([]byte("{}")))
 	loginReq.Header.Set("Content-Type", "application/json")
-	loginReq.Header.Set("Origin", "http://example.com")
+	loginReq.Header.Set("Origin", "http://localhost")
 	loginReq.RemoteAddr = "127.0.0.1:60000"
 	loginRec := httptest.NewRecorder()
 	h.ServeHTTP(loginRec, loginReq)
@@ -159,9 +159,9 @@ func TestRunnerDeregisterRemovesMachineAndSelections(t *testing.T) {
 
 	// Log in as alice, issue a bind code, and register her machine with it.
 	t.Setenv("AGENTFLOW_LOCAL_LOGIN_USER", "alice")
-	loginReq := httptest.NewRequest(http.MethodPost, "/api/auth/local", bytes.NewReader([]byte("{}")))
+	loginReq := httptest.NewRequest(http.MethodPost, "http://localhost/api/auth/local", bytes.NewReader([]byte("{}")))
 	loginReq.Header.Set("Content-Type", "application/json")
-	loginReq.Header.Set("Origin", "http://example.com")
+	loginReq.Header.Set("Origin", "http://localhost")
 	loginReq.RemoteAddr = "127.0.0.1:60000"
 	loginRec := httptest.NewRecorder()
 	h.ServeHTTP(loginRec, loginReq)
@@ -915,9 +915,9 @@ func TestRunnerRemoveOnlyOwnOfflineMachine(t *testing.T) {
 	h := newRunnerTestServer(t)
 	t.Setenv("AGENTFLOW_RUNNER_BOOTSTRAP_TOKEN", "boot-secret")
 	t.Setenv("AGENTFLOW_LOCAL_LOGIN_USER", "alice")
-	loginReq := httptest.NewRequest(http.MethodPost, "/api/auth/local", bytes.NewReader([]byte("{}")))
+	loginReq := httptest.NewRequest(http.MethodPost, "http://localhost/api/auth/local", bytes.NewReader([]byte("{}")))
 	loginReq.Header.Set("Content-Type", "application/json")
-	loginReq.Header.Set("Origin", "http://example.com")
+	loginReq.Header.Set("Origin", "http://localhost")
 	loginReq.RemoteAddr = "127.0.0.1:60000"
 	loginRec := httptest.NewRecorder()
 	h.ServeHTTP(loginRec, loginReq)
@@ -974,9 +974,9 @@ func TestRunnerRunLimitOnlyOwnerCanSet(t *testing.T) {
 	h := newRunnerTestServer(t)
 	t.Setenv("AGENTFLOW_RUNNER_BOOTSTRAP_TOKEN", "boot-secret")
 	t.Setenv("AGENTFLOW_LOCAL_LOGIN_USER", "alice")
-	loginReq := httptest.NewRequest(http.MethodPost, "/api/auth/local", bytes.NewReader([]byte("{}")))
+	loginReq := httptest.NewRequest(http.MethodPost, "http://localhost/api/auth/local", bytes.NewReader([]byte("{}")))
 	loginReq.Header.Set("Content-Type", "application/json")
-	loginReq.Header.Set("Origin", "http://example.com")
+	loginReq.Header.Set("Origin", "http://localhost")
 	loginReq.RemoteAddr = "127.0.0.1:60000"
 	loginRec := httptest.NewRecorder()
 	h.ServeHTTP(loginRec, loginReq)

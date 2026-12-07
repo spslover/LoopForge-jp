@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"net/url"
 	"os"
 	"regexp"
 	"strings"
@@ -81,8 +80,7 @@ func joinWelcomeProject(store *repo.Store, userID int64) {
 }
 
 func (h *authHandlers) authRegister(c *gin.Context) {
-	origin, err := url.Parse(c.GetHeader("Origin"))
-	if err != nil || origin.Host != c.Request.Host || (origin.Scheme != "http" && origin.Scheme != "https") {
+	if !trustedBrowserOrigin(c.Request) {
 		c.JSON(http.StatusForbidden, gin.H{"error": "invalid request origin"})
 		return
 	}

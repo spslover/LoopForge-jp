@@ -2,6 +2,13 @@
 
 Platform releases use `vX.Y.Z` tags and publish `ghcr.io/tencent/loopforge`. LoopForge Local packages use `local-vX.Y.Z` tags and are published by manually running the `release-local` workflow.
 
+## Unreleased
+
+### Platform
+
+- **Breaking:** browser sign-in and cookie-authenticated writes now trust the origins in `AGENTFLOW_PUBLIC_URL` and the new `AGENTFLOW_ALLOWED_ORIGINS`. Once either is set, other origins are refused even if their `Host` header matches, which closes DNS rebinding; `localhost` and loopback addresses keep working on the server. List every address users open, or they get `invalid request origin`. Without either variable the old same-`Host` rule applies. The loopback acceptance login now also requires loopback `Host` and `Origin`. [Browser origins](docs/deployment.md#browser-origins)
+- **Breaking:** API access keys are stored only as a hash. The key is shown once, at creation; `POST /api/auth/tokens/{id}/reveal` and the `retrievable` field are removed, and the 访问密钥 page offers a ready-made MCP prompt only for a key created on the current visit. Existing keys keep working. `migrations/054_api_tokens_hash_only.sql` (`auto`) drops the `api_tokens.sealed_token` column with the encrypted copies; `051_api_tokens_sealed_token.sql` is retired.
+
 ## 0.4.3 — LOOP orchestration, execution machines and asset evolution
 
 ### Platform
