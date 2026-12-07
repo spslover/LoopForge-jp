@@ -19,11 +19,13 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func assertProjectHasDefaultTrackerMCPs(t *testing.T, st *repo.Store, projectID string) {
+// assertProjectHasNoImplicitMCPs fails if anything installed an MCP server in
+// the project without being asked: startup and project creation install none.
+func assertProjectHasNoImplicitMCPs(t *testing.T, st *repo.Store, projectID string) {
 	t.Helper()
 	for _, server := range st.MCPServers() {
-		if server.ProjectID == projectID && (server.MarketID == "61" || server.MarketID == "70") {
-			t.Fatalf("public startup installed an enterprise MCP: %+v", server)
+		if server.ProjectID == projectID {
+			t.Fatalf("MCP server installed in project %s without a request: %+v", projectID, server)
 		}
 	}
 }
@@ -154,29 +156,9 @@ func TestMCPMarketInstallAliasStoresCanonicalID(t *testing.T) {
 	}
 }
 
-func TestEnsureDefaultProjectMCPsIsIdempotent(t *testing.T) {
-	st, err := repo.OpenTest()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { st.Close() })
-	if err := st.PutProject(domain.Project{ID: "onboard", Name: "Onboard"}); err != nil {
-		t.Fatal(err)
-	}
-	if err := ensureDefaultProjectMCPs(st, "onboard"); err != nil {
-		t.Fatal(err)
-	}
-	assertProjectHasDefaultTrackerMCPs(t, st, "onboard")
-	before := len(st.MCPServers())
-	if err := ensureDefaultProjectMCPs(st, "onboard"); err != nil {
-		t.Fatal(err)
-	}
-	if got := len(st.MCPServers()); got != before {
-		t.Fatalf("second ensure created duplicates: %d -> %d", before, got)
-	}
-}
-
-func TestNewBackfillsDefaultMCPsOnExistingProjects(t *testing.T) {
+// Startup must not write to existing projects (AGENTS.md: no seed or data
+// migration in code).
+func TestNewInstallsNoMCPsInExistingProjects(t *testing.T) {
 	st, err := repo.OpenTest()
 	if err != nil {
 		t.Fatal(err)
@@ -185,9 +167,12 @@ func TestNewBackfillsDefaultMCPsOnExistingProjects(t *testing.T) {
 	if err := st.PutProject(domain.Project{ID: "legacy", Name: "Legacy"}); err != nil {
 		t.Fatal(err)
 	}
+	before := len(st.MCPServers())
 	New(st, engine.New(st, runtime.NewManager(t.TempDir())), tracker.NewService(), "", "")
-	assertProjectHasDefaultTrackerMCPs(t, st, "legacy")
-	assertProjectHasDefaultTrackerMCPs(t, st, "platform")
+	assertProjectHasNoImplicitMCPs(t, st, "legacy")
+	if after := len(st.MCPServers()); after != before {
+		t.Fatalf("startup changed the MCP servers: %d -> %d", before, after)
+	}
 }
 
 func TestMarketMCPRejectsPersonalScope(t *testing.T) {

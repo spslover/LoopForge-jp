@@ -82,7 +82,10 @@ Preserve the platform architecture; keep deployment-specific adapters isolated. 
    CI 在真实 MySQL 上验证 `startup` 不改 schema、`auto` 可重复执行。
 3. 禁止新增 `ensureXxx`/`migrateXxx`/`seedXxx` 之类的启动自愈逻辑写入
    生产路径。测试专用的默认数据只存在于 `internal/repo/opentest.go`
-   （`OpenTest`，仅测试调用，生产代码不得引用）。
+   （`OpenTest`，仅测试调用，生产代码不得引用）。`internal/archtest` 检查
+   启动函数（`repo.Open`/`newStore`、`httpapi.New`/`newWithNotifications`）
+   不直接调用 `ensure*`/`seed*`/`migrate*`/`backfill*`，且 `seed*` 只出现在
+   `opentest.go`；新增启动函数时同步更新其中的 `startupFuncs`。
 
 ## handler 层（internal/httpapi）
 
@@ -122,3 +125,7 @@ Preserve the platform architecture; keep deployment-specific adapters isolated. 
   `migrateLegacyProjectTapd`），`Open` 只留连接 + gorm AutoMigrate，
   `migrations/` 清空为手动 SQL 脚本目录，测试默认数据移入
   `internal/repo/opentest.go`。
+- 2026-12：删除启动时遍历全部项目安装默认市场 MCP 的
+  `ensureDefaultMCPsForAllProjects`（公开版默认列表为空，实际为空转；
+  新建项目、复制通用模板时的同名调用一并删除），tracker 同步配置改为启动时
+  无条件加载；`internal/archtest` 增加启动函数与 seed 位置检查。

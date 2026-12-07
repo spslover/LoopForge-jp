@@ -138,11 +138,7 @@ func newWithNotifications(s *repo.Store, e *engine.Engine, syncSvc *tracker.Serv
 	if trustGatewayIdentityHeaders() && strings.TrimSpace(os.Getenv("AGENTFLOW_IDENTITY_HEADER_SECRET")) == "" {
 		log.Printf("warning: AGENTFLOW_TRUST_IDENTITY_HEADERS is on without AGENTFLOW_IDENTITY_HEADER_SECRET; any loopback caller without forwarding headers, including a proxy that passes client headers through, can sign in as any user")
 	}
-	if err := ensureDefaultMCPsForAllProjects(s); err != nil {
-		log.Printf("ensure default project MCPs: %v", err)
-	} else {
-		d.configureSync(s.SyncConfig())
-	}
+	d.configureSync(s.SyncConfig())
 	tasks := &tasksHandlers{deps: d}
 	stream := &streamHandlers{deps: d, clarifyCancels: map[string]context.CancelFunc{}, clarifyRepoLock: map[string]*stdsync.Mutex{}}
 	stream.jobs = newClarifyHub(stream)

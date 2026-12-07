@@ -7,7 +7,6 @@ import (
 	"errors"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
-	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -186,13 +185,6 @@ func (h *projectsHandlers) projects(c *gin.Context) {
 		if err := writeProject(v); err != nil {
 			respond(c, err)
 			return
-		}
-		if isNew {
-			if err := ensureDefaultProjectMCPs(h.repo, v.ID); err != nil {
-				log.Printf("ensure default MCPs for project %s: %v", v.ID, err)
-			} else {
-				h.configureSync(h.repo.SyncConfig())
-			}
 		}
 		stored, _ := h.repo.Project(v.ID)
 		c.JSON(200, domain.PublicProject(stored))

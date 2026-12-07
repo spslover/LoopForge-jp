@@ -29,10 +29,6 @@ func (h *catalogHandlers) adoptGenericWorkflow(template domain.WorkflowDefinitio
 	if !template.AutoSelectSandbox && template.SandboxProfileID == "" {
 		return domain.WorkflowDefinition{}, errors.New("当前项目没有可用沙箱，请先在「沙箱管理」创建或共享一个沙箱")
 	}
-	if err := ensureDefaultProjectMCPs(h.repo, projectID); err != nil {
-		return domain.WorkflowDefinition{}, fmt.Errorf("安装默认 MCP: %w", err)
-	}
-	h.configureSync(h.repo.SyncConfig())
 	agents, err := h.cloneGenericTemplateAgents(template.ID, projectID, lang)
 	if err != nil {
 		return domain.WorkflowDefinition{}, err

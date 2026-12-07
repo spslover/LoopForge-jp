@@ -220,3 +220,76 @@ func TestAgentsListsEveryDomainRepo(t *testing.T) {
 		}
 	}
 }
+
+// startupFuncs are the functions that open the store and build the HTTP
+// server at process start. AGENTS.md (migrations rule 3) keeps seed data and
+// data migrations out of them: those are SQL scripts under migrations/.
+var startupFuncs = map[string][]string{
+	repoDir:    {"Open", "newStore"},
+	httpapiDir: {"New", "newWithNotifications"},
+}
+
+var selfHealingCall = regexp.MustCompile(`^(ensure|seed|migrate|backfill)[A-Z]`)
+
+func calleeName(fun ast.Expr) string {
+	switch f := fun.(type) {
+	case *ast.Ident:
+		return f.Name
+	case *ast.SelectorExpr:
+		return f.Sel.Name
+	}
+	return ""
+}
+
+// TestStartupRunsNoSeedOrDataMigration checks the direct calls made by the
+// startup functions. It cannot follow calls further down, so review new
+// startup work against the same rule.
+func TestStartupRunsNoSeedOrDataMigration(t *testing.T) {
+	for dir, names := range startupFuncs {
+		found := map[string]bool{}
+		for file, f := range parseDir(t, dir) {
+			for _, decl := range f.Decls {
+				fd, ok := decl.(*ast.FuncDecl)
+				if !ok || fd.Recv != nil || fd.Body == nil || !slices.Contains(names, fd.Name.Name) {
+					continue
+				}
+				found[fd.Name.Name] = true
+				ast.Inspect(fd.Body, func(n ast.Node) bool {
+					if call, ok := n.(*ast.CallExpr); ok {
+						if name := calleeName(call.Fun); selfHealingCall.MatchString(name) {
+							t.Errorf("%s: startup function %s calls %s; write seed data and data migrations as SQL under migrations/ (AGENTS.md)", file, fd.Name.Name, name)
+						}
+					}
+					return true
+				})
+			}
+		}
+		for _, name := range names {
+			if !found[name] {
+				t.Errorf("startup function %s not found in %s; update startupFuncs", name, dir)
+			}
+		}
+	}
+}
+
+// TestRepoSeedsOnlyInOpenTest keeps default data for tests in opentest.go,
+// the one file production code never calls into.
+func TestRepoSeedsOnlyInOpenTest(t *testing.T) {
+	for _, m := range append(methods(parseDir(t, repoDir)), funcs(parseDir(t, repoDir))...) {
+		if strings.HasPrefix(m.name, "seed") && m.file != "opentest.go" {
+			t.Errorf("%s: %s seeds data outside opentest.go; ship seed data as SQL under migrations/ (AGENTS.md)", m.file, m.name)
+		}
+	}
+}
+
+func funcs(files map[string]*ast.File) []method {
+	var out []method
+	for file, f := range files {
+		for _, decl := range f.Decls {
+			if fd, ok := decl.(*ast.FuncDecl); ok && fd.Recv == nil {
+				out = append(out, method{file: file, name: fd.Name.Name})
+			}
+		}
+	}
+	return out
+}
